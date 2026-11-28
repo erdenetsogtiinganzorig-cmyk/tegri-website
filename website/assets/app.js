@@ -24,9 +24,11 @@
     cars.sort(function (a, b) { return (a.order || 99) - (b.order || 99); });
     var banks = (d.banks || []).filter(function (b) { return b && b.name && b.visible !== false && b.rate > 0 && (b.downs || []).length && (b.terms || []).length; });
     banks.sort(function (a, b) { return (a.order || 99) - (b.order || 99); });
-    return { cars: cars, banks: banks };
+    var posts = (d.posts || []).filter(function (p) { return p && p.id && p.title && p.visible !== false; });
+    posts.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    return { cars: cars, banks: banks, posts: posts };
   }
-  function loadData() {
+  function loadData(noCache) {
     var fb = window.TEGRI_FALLBACK || { cars: [], banks: [] };
     if (!C.API) return Promise.resolve(normalize(fb));
     var cached = null;
@@ -38,8 +40,8 @@
         try { localStorage.setItem(CACHE_KEY, JSON.stringify(d)); } catch (e) {}
         return normalize(d);
       });
-    if (cached && cached.cars) { fresh.catch(function () {}); return Promise.resolve(normalize(cached)); }
-    return fresh.catch(function () { return normalize(fb); });
+    if (cached && cached.cars && !noCache) { fresh.catch(function () {}); return Promise.resolve(normalize(cached)); }
+    return fresh.catch(function () { return normalize(cached && cached.cars ? cached : fb); });
   }
 
   /* ---------- Хүсэлт илгээх (CRM руу) ---------- */
@@ -209,6 +211,64 @@
       '<a class="btn btn-dark" href="' + esc(mapsUrl()) + '" target="_blank" rel="noopener">' + PIN + '<span>Байршил харах</span></a></div></div></div>';
 
     contactForm($('#contact'), { cars: cars, title: 'Үнийн санал, мэдээлэл авах' });
+    blogSection($('#blog'), data.posts);
+    footer();
+  }
+
+  /* ---------- Тэгри блог ---------- */
+  function postUrl(p) { return 'post.html?id=' + encodeURIComponent(p.id); }
+  function excerpt(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; }
+  function postCard(p) {
+    return '<article class="card post-card"><a class="card-link" href="' + postUrl(p) + '" tabindex="-1" aria-hidden="true">' +
+      (p.cover ? '<img class="card-img" loading="lazy" src="' + esc(p.cover) + '" alt="">' : '<div class="card-ph">Тэгри блог</div>') + '</a>' +
+      '<div class="card-body">' + (p.date ? '<time class="card-kind" datetime="' + esc(p.date) + '">' + esc(p.date) + '</time>' : '') +
+      '<h3><a href="' + postUrl(p) + '">' + esc(p.title) + '</a></h3><p class="post-ex">' + esc(excerpt(p.body, 120)) + '</p>' +
+      '<a class="link-more" href="' + postUrl(p) + '">Унших ' + ARROW + '</a></div></article>';
+  }
+  function blogSection(el, posts) {
+    if (!el) return;
+    posts = posts || [];
+    if (!posts.length) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = '<div class="wrap"><div class="cars-head"><h2 class="h2" id="blog-h">Тэгри блог</h2>' +
+      (posts.length > 3 ? '<div class="arrows"><button class="arrow dark" type="button" data-s="-1" aria-label="Өмнөх мэдээ">' + PREV + '</button><button class="arrow dark fill" type="button" data-s="1" aria-label="Дараагийн мэдээ">' + NEXT + '</button></div>' : '') +
+      '</div><div class="track" tabindex="0" aria-label="Мэдээний жагсаалт">' + posts.slice(0, 9).map(postCard).join('') + '</div></div>';
+    var track = $('.track', el);
+    el.addEventListener('click', function (e) { var t = e.target.closest('[data-s]'); if (t) track.scrollBy({ left: +t.getAttribute('data-s') * 320, behavior: 'smooth' }); });
+  }
+  /* Хоосон мөрөөр догол мөр, энгийн мөр шилжилтээр <br> */
+  function bodyHtml(t) {
+    return String(t || '').replace(/\r/g, '').split(/\n\s*\n/).map(function (para) {
+      para = para.trim(); if (!para) return '';
+      return '<p>' + esc(para).replace(/\n/g, '<br>').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>') + '</p>';
+    }).join('');
+  }
+  function renderPost(data) {
+    header(true);
+    var id = new URLSearchParams(location.search).get('id');
+    var posts = data.posts || [];
+    var p = posts.filter(function (x) { return x.id === id; })[0];
+    var main = $('#main');
+    if (!p) {
+      main.innerHTML = '<div class="wrap" style="padding:80px 24px"><h1 class="h2">Мэдээ олдсонгүй</h1><p><a href="index.html#blog">Тэгри блог руу буцах</a></p></div>';
+      footer(); return;
+    }
+    document.title = p.title + ' — Тэгри блог';
+    var md = document.querySelector('meta[name=description]');
+    if (md) md.setAttribute('content', excerpt(p.body, 155));
+    var gal = (p.gallery || []).filter(function (g) { return g && g.url; });
+    var others = posts.filter(function (x) { return x.id !== p.id; }).slice(0, 3);
+    main.innerHTML = '<article class="post"><div class="wrap post-in">' +
+      '<a class="post-back" href="index.html#blog">' + PREV + '<span>Тэгри блог</span></a>' +
+      (p.date ? '<time class="eyebrow" datetime="' + esc(p.date) + '">' + esc(p.date) + '</time>' : '') +
+      '<h1 class="post-title">' + esc(p.title) + '</h1>' +
+      (p.cover ? '<img class="post-cover" src="' + esc(p.cover) + '" alt="">' : '') +
+      '<div class="post-body">' + bodyHtml(p.body) + '</div>' +
+      (gal.length ? '<div class="post-gal">' + gal.map(function (g) { return '<a href="' + esc(g.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(g.url) + '" alt="' + esc(g.label || '') + '"></a>'; }).join('') + '</div>' : '') +
+      '</div></article>' +
+      (others.length ? '<section class="blog post-more" aria-labelledby="more-h"><div class="wrap"><div class="cars-head"><h2 class="h2" id="more-h">Бусад мэдээ</h2></div><div class="track">' + others.map(postCard).join('') + '</div></div></section>' : '') +
+      '<section class="contact" id="contact" aria-labelledby="contact-h"></section>';
+    contactForm($('#contact'), { cars: data.cars, title: 'Мэдээлэл авах' });
     footer();
   }
 
@@ -373,5 +433,5 @@
     drawTabs(); draw();
   }
 
-  window.TegriSite = { start: function (page) { loadData().then(function (d) { (page === 'car' ? renderCar : renderHome)(d); }); } };
+  window.TegriSite = { start: function (page) { loadData(page === 'post').then(function (d) { (page === 'car' ? renderCar : page === 'post' ? renderPost : renderHome)(d); }); } };
 })();

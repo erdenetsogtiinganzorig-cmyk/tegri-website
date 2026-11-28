@@ -12,7 +12,7 @@ const CAR_HEADERS = ['ID', 'Нэр', 'Төрөл', 'Ангилал', 'Үнэ (�
 const BANK_FIELDS = ['id', 'name', 'mark', 'type', 'rate', 'downs', 'terms', 'notes', 'logo', 'visible', 'order', 'updated', 'updatedBy', 'rules'];
 const BANK_HEADERS = ['ID', 'Нэр', 'Товч тэмдэг', 'Зээлийн төрөл', 'Сарын хүү (%)', 'Урьдчилгаа (%)', 'Хугацаа (сар)', 'Нөхцөл (мөр бүрт нэг)', 'Лого', 'Сайтад харуулах', 'Эрэмбэ', 'Шинэчилсэн', 'Шинэчилсэн хүн', 'Хүүгийн нөхцөл (JSON)'];
 const IMG_FOLDER_NAME = 'Tegri вэбсайт зураг';
-const SITE_CACHE_KEY = 'site-data-v1';
+const SITE_CACHE_KEY = 'site-data-v2';
 
 /* ---------- Вэбсайтад өгөх өгөгдөл ---------- */
 function siteDataCached_() {
@@ -22,6 +22,7 @@ function siteDataCached_() {
   const data = {
     cars: readCars_().filter(c => c.visible),
     banks: readBanks_().filter(b => b.visible),
+    posts: readPosts_().filter(p => p.visible).slice(0, 30),
     updated: new Date().toISOString()
   };
   try { cache.put(SITE_CACHE_KEY, JSON.stringify(data), 300); } catch (e) {}
@@ -32,7 +33,7 @@ function clearSiteCache_() { CacheService.getScriptCache().remove(SITE_CACHE_KEY
 /* ---------- CRM-ээс дуудагдах функцууд ---------- */
 function apiCatalog() {
   currentUser_();
-  return { cars: readCars_(), banks: readBanks_(), statuses: CAR_STATUSES };
+  return { cars: readCars_(), banks: readBanks_(), posts: readPosts_(), statuses: CAR_STATUSES };
 }
 
 function apiSaveCar(obj) {

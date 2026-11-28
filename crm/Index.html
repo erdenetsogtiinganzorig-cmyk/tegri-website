@@ -111,11 +111,13 @@ h3{font-size:14px;margin:22px 0 8px}
 .rule select,.rule input{padding:8px 6px}
 .rule .ln{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);flex-wrap:wrap}
 .rule .ln input{width:64px;flex:0 0 64px}
+#p_body{min-height:260px;line-height:1.5}
+.ccard .ex{font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
 </style>
 </head>
 <body>
 <header><div class="brand">TEGRI<span>CRM</span></div><div class="me" id="me"></div></header>
-<nav class="views" id="views"><button class="on" data-v="leads">Лидүүд</button><button data-v="cars">Машинууд</button><button data-v="banks">Банкууд</button></nav>
+<nav class="views" id="views"><button class="on" data-v="leads">Лидүүд</button><button data-v="cars">Машинууд</button><button data-v="banks">Банкууд</button><button data-v="blog">Блог</button></nav>
 <div class="banner" id="banner">Туршилтын горим — жишээ өгөгдөл. Өөрчлөлт хадгалагдахгүй.</div>
 <div class="wrap">
   <input class="search" id="q" type="search" placeholder="Нэр, утас, загвараар хайх">
@@ -161,6 +163,7 @@ const Demo = (() => {
   const log = (id, who, type, text) => { (logs[id] = logs[id] || []).unshift({at: now(), who, type, text}); };
   const CATD = Object.assign({ statuses: ['Бэлэн', 'Тун удахгүй', 'Захиалгаар', 'Зарагдсан'] }, {"cars": [{"id": "sealion-06-dm-i-pro", "name": "BYD Sealion 06 DM-i Pro", "kind": "SUV · Plug-in hybrid", "tag": "SUV", "price": "", "status": "Тун удахгүй", "featured": true, "order": 1, "kicker": "Шинэ · 0 км · Plug-in hybrid SUV", "sub": "Цахилгаан бензин хосолсон дунд оврын SUV", "heroDesktop": "assets/img/sealion06-pro-desktop.jpg", "heroMobile": "assets/img/sealion06-pro-mobile.jpg", "cardImg": "assets/img/sealion06-pro-card.jpg", "gallery": [{"label": "Гадна", "url": "assets/img/sealion06-pro-desktop.jpg"}], "keySpecs": [], "specs": [], "brochure": "", "visible": true, "power": "PHEV"}, {"id": "seal-5", "name": "BYD Seal 5", "kind": "Седан · Plug-in hybrid", "tag": "Седан", "price": 57000000, "status": "Бэлэн", "featured": true, "order": 2, "kicker": "Шинэ · 0 км · Plug-in hybrid седан", "sub": "Цахилгаан бензин хосолсон седан", "heroDesktop": "", "heroMobile": "", "cardImg": "", "gallery": [], "keySpecs": [{"value": "212", "unit": "м.х", "label": "Системийн нийт хүч"}, {"value": "100", "unit": "км", "label": "Зөвхөн цахилгаанаар (WLTP)"}, {"value": "1.7", "unit": "л", "label": "100 км-т зарцуулах бензин"}, {"value": "7.5", "unit": "сек", "label": "0–100 км/ц"}], "specs": [{"label": "Хөдөлгүүр", "value": "1.5 л бензин + цахилгаан мотор (DM-i)"}, {"label": "Батарей", "value": "18.3 кВт·ц, LFP (Blade)"}, {"label": "Урт × өргөн × өндөр", "value": "4780 × 1837 × 1515 мм"}, {"label": "Суудал", "value": "5"}], "brochure": "", "visible": true, "power": "PHEV"}, {"id": "yuan-up", "name": "BYD Yuan Up", "kind": "Кроссовер · Цахилгаан", "tag": "Цахилгаан", "price": "", "status": "Бэлэн", "featured": true, "order": 3, "kicker": "Шинэ · 0 км · Цахилгаан", "sub": "Хотод зориулсан цэвэр цахилгаан кроссовер", "heroDesktop": "", "heroMobile": "", "cardImg": "", "gallery": [], "keySpecs": [], "specs": [], "brochure": "", "visible": true, "power": "EV"}, {"id": "ti-7", "name": "BYD Ti 7", "kind": "SUV", "tag": "SUV", "price": "", "status": "Бэлэн", "featured": true, "order": 4, "kicker": "Шинэ · 0 км · SUV", "sub": "Аялал, гэр бүлд зориулсан том оврын SUV", "heroDesktop": "", "heroMobile": "", "cardImg": "", "gallery": [], "keySpecs": [], "specs": [], "brochure": "", "visible": true, "power": "PHEV"}, {"id": "sealion-06-dm-i", "name": "BYD Sealion 06 DM-i", "kind": "SUV · Plug-in hybrid · Цагаан саарал", "tag": "SUV", "price": "", "status": "Тун удахгүй", "featured": true, "order": 5, "kicker": "Тун удахгүй · Plug-in hybrid SUV", "sub": "Цагаан саарал өнгө · plug-in hybrid SUV", "heroDesktop": "", "heroMobile": "", "cardImg": "", "gallery": [], "keySpecs": [], "specs": [], "brochure": "", "visible": true, "power": "PHEV"}], "banks": [{"id": "golomt", "name": "Голомт банк", "mark": "Г", "type": "Ногоон зээл", "rate": 1.3, "downs": [20, 30, 40, 50, 60, 70], "terms": [30, 36, 48, 60, 72, 84, 96], "rules": [{"inc": "Цалин", "max": 30, "car": "Бүгд", "rate": 1.3, "rateMax": 1.6}, {"inc": "Бизнес", "max": 96, "car": "Бүгд", "rate": 1.3, "rateMax": 1.6}], "notes": ["Урьдчилгаа 20%-аас. Үл хөдлөх хөрөнгө барьцаалбал урьдчилгаагүй.", "Хүү 1.3–1.6%, зээлдэгчийн скорингоос хамаарна.", "Цалингийн орлоготой 30 сар хүртэл, бизнесийн орлоготой 96 сар хүртэл."], "logo": "", "visible": true, "order": 1}, {"id": "tdb", "name": "Төрийн банк", "mark": "Т", "type": "Ногоон зээл", "rate": 1.3, "downs": [0, 10, 20, 30, 40, 50, 60, 70], "terms": [30, 36, 48, 60, 72, 84, 96], "rules": [{"inc": "Цалин", "max": 30, "car": "EV", "rate": 1.3, "rateMax": ""}, {"inc": "Цалин", "max": 30, "car": "PHEV", "rate": 1.6, "rateMax": ""}, {"inc": "Бизнес", "max": 96, "car": "EV", "rate": 1.3, "rateMax": ""}, {"inc": "Бизнес", "max": 96, "car": "PHEV", "rate": 1.6, "rateMax": ""}], "notes": ["Урьдчилгаагүй (0%) авах боломжтой.", "Хүү: цэвэр цахилгаан (EV) 1.3%, хосолмол (PHEV) 1.6%.", "Цалингийн орлоготой 30 сар хүртэл, бизнесийн орлоготой (бизнесдээ ашиглах) 96 сар хүртэл."], "logo": "", "visible": true, "order": 2}, {"id": "tdb-leasing", "name": "Төрийн банк — санхүүгийн түрээс", "mark": "ТЛ", "type": "Санхүүгийн түрээс", "rate": 1.2, "downs": [10, 20, 30, 40, 50, 60, 70], "terms": [30, 36, 48, 60, 72, 84, 96], "rules": [{"inc": "Бизнес", "max": 96, "car": "EV", "rate": 1.2, "rateMax": ""}], "notes": ["Зөвхөн бизнесийн орлоготой, цэвэр цахилгаан (EV) машинд.", "Урьдчилгаа 10–20%-аас, хүү 1.2%, 96 сар хүртэл.", "Зөвхөн Хүннү Моллын эсрэг талд байрлах Бэлманто салбар дээр судлагдана."], "logo": "", "visible": true, "order": 3}, {"id": "khan", "name": "Хаан банк", "mark": "Х", "type": "Ногоон зээл", "rate": 1.3, "downs": [10, 20, 30, 40, 50, 60, 70], "terms": [30, 36, 48, 60, 72, 84, 96], "rules": [{"inc": "Цалин", "max": 30, "car": "Бүгд", "rate": 1.35, "rateMax": ""}, {"inc": "Цалин", "max": 60, "car": "Бүгд", "rate": 1.4, "rateMax": ""}, {"inc": "Бизнес", "max": 96, "car": "Бүгд", "rate": 1.3, "rateMax": ""}], "notes": ["Урьдчилгаа 10%-аас.", "Цалингийн орлоготой: 30 сар хүртэл 1.35%, 31–60 сар 1.4%.", "Бизнесийн орлоготой: 96 сар хүртэл 1.3%."], "logo": "", "visible": true, "order": 4}, {"id": "arig", "name": "Ариг банк", "mark": "А", "type": "Автомашины зээл", "rate": 1.3, "downs": [10, 20, 30], "terms": [24, 36, 48, 60, 72], "rules": [], "notes": ["Нөхцөл бөглөгдөөгүй"], "logo": "", "visible": false, "order": 5}, {"id": "bers", "name": "Бэрс ББСБ", "mark": "Б", "type": "ББСБ-ын зээл", "rate": 1.3, "downs": [20, 30, 40], "terms": [12, 24, 36, 48], "rules": [], "notes": ["Нөхцөл бөглөгдөөгүй"], "logo": "", "visible": false, "order": 6}]});
   CATD.cars.forEach(c => { c.price = c.price || null; });
+  CATD.posts = [{ id: 'demo-1', date: d(-1), title: 'BYD Seal 5 шоурүүмд ирлээ', body: 'Жишээ мэдээ.\n\nХоёр дахь догол мөр.', cover: '', gallery: [], visible: true, updated: '', updatedBy: 'Ганзориг' }];
   const slugD = n => String(n).toLowerCase().replace(/[^a-z0-9]+/g, '-') || ('x' + Date.now());
   const numsD = v => String(v).split(/[,\s]+/).map(Number).filter(n => n > 0);
   const upd = (arr, o) => { const i = arr.findIndex(x => x.id === o.id); if (i >= 0) arr[i] = o; else arr.push(o); arr.sort((a, b) => a.order - b.order); return arr; };
@@ -185,6 +188,8 @@ const Demo = (() => {
     apiDeleteCar: id => (CATD.cars = CATD.cars.filter(x => x.id !== id)),
     apiSaveBank: o => upd(CATD.banks, Object.assign({}, o, { rules: o.rules || [], id: o.id || slugD(o.name), downs: numsD(o.downs), terms: numsD(o.terms), notes: String(o.notes || '').split('\n').filter(Boolean) })),
     apiDeleteBank: id => (CATD.banks = CATD.banks.filter(x => x.id !== id)),
+    apiSavePost: o => { const p = Object.assign({}, o, { id: o.id || ('p' + Date.now()), updatedBy: 'Ганзориг' }); const i = CATD.posts.findIndex(x => x.id === p.id); if (i >= 0) CATD.posts[i] = p; else CATD.posts.push(p); return CATD.posts.sort((a, b) => b.date.localeCompare(a.date)); },
+    apiDeletePost: id => (CATD.posts = CATD.posts.filter(x => x.id !== id)),
     apiUpload: (name, mime, b64) => 'https://demo.local/' + name
   };
 })();
@@ -357,6 +362,7 @@ const IMG = {
   heroMobile: { t: 'Баннер — утас', s: '1170×1920, машин доод хагаст', w: 1170, h: 1920 },
   cardImg: { t: 'Картын зураг', s: '1200×900, машин голдоо, цагаан/саарал дэвсгэр', w: 1200, h: 900 },
   gallery: { w: 1920, h: 1200 },
+  cover: { t: 'Нүүр зураг', s: 'Хэвтээ зураг, 1600×1000 орчим. Сайтын карт болон нийтлэлийн дээд хэсэгт гарна', w: 1600, h: 1000 },
   logo: { t: 'Лого', s: 'PNG, тунгалаг дэвсгэртэй байвал сайн', w: 400, h: 400, png: true }
 };
 const money = n => n ? Number(n).toLocaleString('en-US').replace(/,/g, ',') + '₮' : 'Үнэ оруулаагүй';
@@ -372,7 +378,7 @@ function setView(v) {
   document.querySelector('.wrap').style.display = leads ? '' : 'none';
   $('#list').style.display = leads ? '' : 'none';
   $('#cat').classList.toggle('show', !leads);
-  $('#add').textContent = leads ? '+ Лид' : v === 'cars' ? '+ Машин' : '+ Банк';
+  $('#add').textContent = leads ? '+ Лид' : v === 'cars' ? '+ Машин' : v === 'blog' ? '+ Мэдээ' : '+ Банк';
   if (!leads) loadCatalog();
   window.scrollTo(0, 0);
 }
@@ -389,6 +395,12 @@ function renderCat() {
       (CAT.cars.map(c => `<div class="ccard" data-id="${esc(c.id)}"><div class="th" style="${bg(c.cardImg || c.heroDesktop)}">${isUrl(c.cardImg || c.heroDesktop) ? '' : (c.cardImg || c.heroDesktop) ? 'Сайтын<br>зураг' : 'Зураг<br>алга'}</div>
         <div class="t"><div class="nm">${esc(c.name)}${off(c)}</div><div class="meta">${esc(money(c.price))}</div>
         <div class="meta">${esc(c.status)} · #${c.order}${c.featured ? ' · Баннерт' : ''}</div></div></div>`).join('') || '<div class="empty">Машин алга</div>');
+  } else if (VIEW === 'blog') {
+    const posts = CAT.posts || [];
+    $('#cat').innerHTML = '<div class="cat-note">Сайтын хамгийн доод хэсэгт «Тэгри блог» болж харагдана. Шинэ нь эхэндээ. Хадгалсны дараа 5 минутын дотор гарна.</div>' +
+      (posts.map(p => `<div class="ccard" data-id="${esc(p.id)}"><div class="th" style="${bg(p.cover)}">${isUrl(p.cover) ? '' : 'Зураг<br>алга'}</div>
+        <div class="t"><div class="nm">${esc(p.title)}${off(p)}</div><div class="meta">${esc(p.date)}${p.updatedBy ? ' · ' + esc(p.updatedBy) : ''}</div>
+        <div class="ex">${esc(p.body)}</div></div></div>`).join('') || '<div class="empty">Мэдээ алга. «+ Мэдээ» дарж эхнийхээ мэдээг оруулаарай.</div>');
   } else {
     $('#cat').innerHTML = '<div class="cat-note">Зээлийн тооцоолуурт харагдах банк, ББСБ. Хүү нь сарын хүү (%).</div>' +
       (CAT.banks.map(b => `<div class="ccard" data-id="${esc(b.id)}"><div class="th logo" style="${bg(b.logo)}">${isUrl(b.logo) ? '' : esc(b.mark || '')}</div>
@@ -517,6 +529,39 @@ function openBank(id) {
   $('#ov').classList.add('open');
 }
 
+function openPost(id) {
+  const p = id ? (CAT.posts || []).find(x => x.id === id) : { id: '', date: today(), title: '', body: '', cover: '', gallery: [], visible: true };
+  if (!p) return;
+  curItem = p.id || null;
+  $('#sheet').innerHTML = `
+    <h2><span>${id ? 'Мэдээ засах' : 'Шинэ мэдээ'}</span><button class="x" onclick="closeSheet()" aria-label="Хаах">×</button></h2>
+    ${slot('cover', p.cover)}
+    <div class="grid mt">
+      <div class="full"><label>Гарчиг *</label><input id="p_title" value="${esc(p.title)}" placeholder="BYD Seal 5 шоурүүмд ирлээ"></div>
+      <div><label>Огноо</label><input id="p_date" type="date" value="${esc(p.date)}"></div>
+      <div style="display:flex;align-items:flex-end"><label class="chk"><input type="checkbox" id="p_visible" ${p.visible ? 'checked' : ''}> Сайтад харуулах</label></div>
+      <div class="full"><label>Нийтлэл *</label><textarea id="p_body" placeholder="Мэдээний текст…">${esc(p.body)}</textarea>
+        <div class="hint">Хоосон мөр үлдээвэл шинэ догол мөр болно.</div></div>
+    </div>
+    <h3>Нэмэлт зураг</h3>
+    <div class="gal" id="gal">${(p.gallery || []).map(galItem).join('')}</div>
+    <button type="button" class="sbtn" id="galAdd">+ Зураг нэмэх</button> <span class="hint">Нийтлэлийн доор цомог болж гарна. Заавал биш</span>
+    <button class="btn mt" id="saveBtn" onclick="savePost()">Хадгалах</button>
+    ${id ? '<button class="btn del" id="delBtn" onclick="delItem(this)">Мэдээг устгах</button>' : ''}`;
+  $('#galAdd').onclick = () => pick('image/*', true, async files => {
+    for (const f of files) { const url = await upload(f, IMG.gallery); if (url) $('#gal').insertAdjacentHTML('beforeend', galItem({ label: '', url })); }
+  });
+  $('#ov').classList.add('open');
+}
+async function savePost() {
+  const o = { id: curItem || '', title: $('#p_title').value.trim(), date: $('#p_date').value, body: $('#p_body').value.trim(),
+    cover: $('#i_cover').value, visible: $('#p_visible').checked,
+    gallery: Array.from(document.querySelectorAll('#gal .gi')).map(r => ({ label: r.querySelector('.g-label').value.trim(), url: r.querySelector('.g-url').value })) };
+  if (!o.title) return toast('Гарчгийг бичнэ үү');
+  if (!o.body) return toast('Нийтлэлийн текстийг бичнэ үү');
+  await persist('apiSavePost', o, 'posts');
+}
+
 /* Файл сонгох, зураг багасгаж Drive руу илгээх */
 function pick(accept, multiple, cb) {
   const inp = document.createElement('input');
@@ -594,7 +639,7 @@ async function delItem(btn) {
   if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = 'Дахин дарж устгана уу'; return; }
   btn.disabled = true;
   const key = VIEW;
-  try { CAT[key] = await api(key === 'cars' ? 'apiDeleteCar' : 'apiDeleteBank', curItem); renderCat(); closeSheet(); toast('Устгалаа'); }
+  try { CAT[key === 'blog' ? 'posts' : key] = await api(key === 'cars' ? 'apiDeleteCar' : key === 'blog' ? 'apiDeletePost' : 'apiDeleteBank', curItem); renderCat(); closeSheet(); toast('Устгалаа'); }
   catch (e) { toast('Алдаа: ' + (e.message || e)); btn.disabled = false; }
 }
 
@@ -607,7 +652,7 @@ $('#sheet').addEventListener('click', e => {
   const rrm = e.target.closest('[data-rrm]'); if (rrm) rrm.closest('.rule').remove();
 });
 $('#views').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v !== VIEW) setView(b.dataset.v); });
-$('#cat').addEventListener('click', e => { const c = e.target.closest('.ccard'); if (c) (VIEW === 'cars' ? openCar : openBank)(c.dataset.id); });
+$('#cat').addEventListener('click', e => { const c = e.target.closest('.ccard'); if (c) (VIEW === 'cars' ? openCar : VIEW === 'blog' ? openPost : openBank)(c.dataset.id); });
 
 /* ---------- Эхлүүлэх ---------- */
 async function refresh() {
@@ -632,7 +677,7 @@ $('#quick').addEventListener('click', e => {
 });
 $('#q').addEventListener('input', e => { F.q = e.target.value; renderList(); });
 $('#list').addEventListener('click', e => { if (e.target.closest('a')) return; const c = e.target.closest('.card'); if (c) openLead(c.dataset.id); });
-$('#add').addEventListener('click', () => VIEW === 'leads' ? openLead(null) : VIEW === 'cars' ? (CAT && openCar(null)) : (CAT && openBank(null)));
+$('#add').addEventListener('click', () => VIEW === 'leads' ? openLead(null) : VIEW === 'cars' ? (CAT && openCar(null)) : VIEW === 'blog' ? (CAT && openPost(null)) : (CAT && openBank(null)));
 $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeSheet(); });
 init();
 </script>
