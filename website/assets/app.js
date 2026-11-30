@@ -222,7 +222,7 @@
     return '<article class="card post-card"><a class="card-link" href="' + postUrl(p) + '" tabindex="-1" aria-hidden="true">' +
       (p.cover ? '<img class="card-img" loading="lazy" src="' + esc(p.cover) + '" alt="">' : '<div class="card-ph">Тэгри блог</div>') + '</a>' +
       '<div class="card-body">' + (p.date ? '<time class="card-kind" datetime="' + esc(p.date) + '">' + esc(p.date) + '</time>' : '') +
-      '<h3><a href="' + postUrl(p) + '">' + esc(p.title) + '</a></h3><p class="post-ex">' + esc(excerpt(p.body, 120)) + '</p>' +
+      '<h3><a href="' + postUrl(p) + '">' + esc(p.title) + '</a></h3><p class="post-ex">' + esc(excerpt(plainText(p.body), 120)) + '</p>' +
       '<a class="link-more" href="' + postUrl(p) + '">Унших ' + ARROW + '</a></div></article>';
   }
   function blogSection(el, posts) {
@@ -237,11 +237,42 @@
     el.addEventListener('click', function (e) { var t = e.target.closest('[data-s]'); if (t) track.scrollBy({ left: +t.getAttribute('data-s') * 320, behavior: 'smooth' }); });
   }
   /* Хоосон мөрөөр догол мөр, энгийн мөр шилжилтээр <br> */
+  /* Нийтлэлийн энгийн тэмдэглэгээ:
+     ## Гарчиг, ### Дэд гарчиг, "- " эсвэл "• " жагсаалт, | хүснэгт |, **тод**, хоосон мөр = шинэ догол мөр */
+  function inlineHtml(t) {
+    return esc(t)
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  }
   function bodyHtml(t) {
-    return String(t || '').replace(/\r/g, '').split(/\n\s*\n/).map(function (para) {
-      para = para.trim(); if (!para) return '';
-      return '<p>' + esc(para).replace(/\n/g, '<br>').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>') + '</p>';
-    }).join('');
+    var lines = String(t || '').replace(/\r/g, '').split('\n'), out = [], para = [], list = [], table = [];
+    function cells(l) { return l.trim().replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim(); }); }
+    function flush() {
+      if (para.length) { out.push('<p>' + para.map(inlineHtml).join('<br>') + '</p>'); para = []; }
+      if (list.length) { out.push('<ul>' + list.map(function (i) { return '<li>' + inlineHtml(i) + '</li>'; }).join('') + '</ul>'); list = []; }
+      if (table.length) {
+        var rows = table.filter(function (r) { return !/^\|?[\s:|-]+\|?$/.test(r.trim()) || r.indexOf('-') < 0; }).map(cells);
+        var head = rows.shift() || [];
+        out.push('<div class="post-table"><table><thead><tr>' + head.map(function (c) { return '<th>' + inlineHtml(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + inlineHtml(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>');
+        table = [];
+      }
+    }
+    lines.forEach(function (raw) {
+      var l = raw.trim(), m;
+      if (!l) { flush(); return; }
+      if ((m = l.match(/^(#{2,3})\s+(.+)$/))) { flush(); out.push(m[1].length === 2 ? '<h2>' + inlineHtml(m[2]) + '</h2>' : '<h3>' + inlineHtml(m[2]) + '</h3>'); return; }
+      if (l.charAt(0) === '|') { if (para.length || list.length) { var tb = table; table = []; flush(); table = tb; } table.push(l); return; }
+      if ((m = l.match(/^(?:[-*•])\s+(.+)$/))) { if (para.length || table.length) { var ls = list; list = []; flush(); list = ls; } list.push(m[1]); return; }
+      if (list.length || table.length) flush();
+      para.push(l);
+    });
+    flush();
+    return out.join('');
+  }
+  function plainText(t) {
+    return String(t || '').split('\n').filter(function (l) { return !/^\s*\|?[\s:|-]+\|?\s*$/.test(l) || l.indexOf('-') < 0; })
+      .map(function (l) { return l.replace(/^\s*#{2,3}\s+/, '').replace(/^\s*[-*•]\s+/, '').replace(/\|/g, ' ').replace(/\*\*/g, ''); }).join(' ');
   }
   function renderPost(data) {
     header(true);
@@ -255,7 +286,7 @@
     }
     document.title = p.title + ' — Тэгри блог';
     var md = document.querySelector('meta[name=description]');
-    if (md) md.setAttribute('content', excerpt(p.body, 155));
+    if (md) md.setAttribute('content', excerpt(plainText(p.body), 155));
     var gal = (p.gallery || []).filter(function (g) { return g && g.url; });
     var others = posts.filter(function (x) { return x.id !== p.id; }).slice(0, 3);
     main.innerHTML = '<article class="post"><div class="wrap post-in">' +
