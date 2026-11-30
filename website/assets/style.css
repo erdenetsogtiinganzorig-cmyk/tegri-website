@@ -342,3 +342,4 @@ section[id]{scroll-margin-top:72px}
 .post-table tbody tr:last-child td{border-bottom:0}
 .post-table tbody tr:nth-child(even) td{background:#f7f8fa}
 .post-table td:first-child{font-weight:600;color:var(--charcoal)}
+@media (min-width:861px){.blog .track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;overflow:visible;scroll-snap-type:none}.blog .post-card{flex:none}.blog .arrows{display:none}}
