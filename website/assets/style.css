@@ -327,3 +327,5 @@ section[id]{scroll-margin-top:72px}
 @media (max-width:860px){.blog{padding:56px 0 40px}.post{padding:24px 0 48px}.post-body{font-size:16px}.post-in{padding:0 20px}}
 .post-card .card-link{text-decoration:none}
 .post-card .card-ph{background:var(--charcoal);color:#fff;font-family:var(--head);font-weight:800;letter-spacing:.18em;font-size:15px}
+.post-card .card-img{aspect-ratio:16/9;object-fit:contain;background:var(--charcoal)}
+.post-card .card-ph{aspect-ratio:16/9}
