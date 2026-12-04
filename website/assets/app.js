@@ -297,10 +297,13 @@
     var p = posts.filter(function (x) { return x.id === id; })[0];
     var main = $('#main');
     if (!p) {
+      track('page_view', { page_title: 'Мэдээ олдсонгүй', page_location: location.href });
       main.innerHTML = '<div class="wrap" style="padding:80px 24px"><h1 class="h2">Мэдээ олдсонгүй</h1><p><a href="index.html#blog">Тэгри блог руу буцах</a></p></div>';
       footer(); return;
     }
     document.title = p.title + ' — Тэгри блог';
+    track('page_view', { page_title: document.title, page_location: location.href });
+    track('blog_view', { post_id: p.id, post_title: p.title });
     var md = document.querySelector('meta[name=description]');
     if (md) md.setAttribute('content', excerpt(plainText(p.body), 155));
     var gal = (p.gallery || []).filter(function (g) { return g && g.url; });
@@ -359,8 +362,9 @@
     var id = new URLSearchParams(location.search).get('id');
     var car = data.cars.filter(function (c) { return c.id === id; })[0] || data.cars[0];
     var main = $('#main');
-    if (!car) { main.innerHTML = '<div class="wrap" style="padding:80px 24px"><h1>Машин олдсонгүй</h1><p><a href="index.html">Нүүр хуудас руу буцах</a></p></div>'; footer(); return; }
+    if (!car) { track('page_view', { page_title: 'Машин олдсонгүй', page_location: location.href }); main.innerHTML = '<div class="wrap" style="padding:80px 24px"><h1>Машин олдсонгүй</h1><p><a href="index.html">Нүүр хуудас руу буцах</a></p></div>'; footer(); return; }
     document.title = car.name + ' — Tegri Motors';
+    track('page_view', { page_title: document.title, page_location: location.href });
     var md = document.querySelector('meta[name=description]');
     if (md) md.setAttribute('content', car.name + (car.price ? ', ' + fmt(car.price) : '') + '. ' + (car.sub || car.kind || '') + ' — Tegri Motors, Улаанбаатар.');
     var gallery = (car.gallery || []).filter(function (g) { return g && g.url; });
