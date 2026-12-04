@@ -6,6 +6,21 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var fmt = function (n) { return Math.round(n).toLocaleString('en-US') + '₮'; };
   var tel = function (p) { return 'tel:' + String(p).replace(/\D/g, ''); };
+
+  /* ---------- Google Analytics: товч дарсныг тоолох ---------- */
+  function track(name, params) { try { if (window.gtag) window.gtag('event', name, params || {}); } catch (e) {} }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a, [data-intent]');
+    if (!a) return;
+    var page = location.pathname.replace(/^\//, '') || 'index.html';
+    if (a.getAttribute('data-track') === 'brochure') {
+      track('brochure_download', { car_id: a.getAttribute('data-car'), placement: a.getAttribute('data-place'), page_name: page });
+    } else if (/^tel:/.test(a.getAttribute('href') || '')) {
+      track('phone_call', { phone_number: a.getAttribute('href').slice(4), page_name: page });
+    } else if (a.hasAttribute('data-intent')) {
+      track('cta_click', { intent: a.getAttribute('data-intent'), page_name: page });
+    }
+  }, true);
   var ARROW = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   var PREV = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
   var DL = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
@@ -132,6 +147,7 @@
       if (!phoneOk(fd.get('phone'))) { err.hidden = false; $('#cf-phone').focus(); return; }
       err.hidden = true;
       var btn = $('button[type=submit]', form); btn.disabled = true; btn.textContent = 'Илгээж байна…';
+      track('generate_lead', { lead_type: fd.get('intent'), car_model: fd.get('model') });
       sendLead({ type: fd.get('intent'), phone: fd.get('phone'), name: fd.get('name'), model: fd.get('model') }).then(function () {
         form.innerHTML = '<div class="done" role="status"><h3>Баярлалаа!</h3><p>Таны хүсэлтийг хүлээж авлаа. Манай зөвлөх ' + esc(C.callbackText) + ' холбогдоно.</p></div>';
       });
@@ -160,7 +176,7 @@
         '<div class="hero-in"><div class="hero-txt"><p class="kicker">' + esc(c.kicker || c.kind) + '</p><h1>' + esc(c.name) + '</h1>' +
         (c.sub ? '<p class="hero-sub">' + esc(c.sub) + '</p>' : '') +
         (c.price ? '<p class="hero-price">' + fmt(c.price) + '</p>' : '') +
-        '<div class="hero-cta">' + (c.brochure ? '<a class="btn btn-cyan" href="' + esc(c.brochure) + '" target="_blank" rel="noopener">' + dlLabel(c) + '</a>' : '<a class="btn btn-cyan" href="#contact" data-intent="Танилцуулга авах">' + dlLabel(c) + '</a>') +
+        '<div class="hero-cta">' + (c.brochure ? '<a class="btn btn-cyan" href="' + esc(c.brochure) + '" target="_blank" rel="noopener" data-track="brochure" data-car="' + esc(c.id) + '" data-place="Нүүр баннер">' + dlLabel(c) + '</a>' : '<a class="btn btn-cyan" href="#contact" data-intent="Танилцуулга авах">' + dlLabel(c) + '</a>') +
         '<a class="link-arrow" href="' + carUrl(c) + '">Дэлгэрэнгүй үзэх ' + ARROW + '</a></div></div>' +
         (slides.length > 1 ? '<div class="hero-nav"><div class="tabs" role="tablist" aria-label="Загвар сонгох">' +
           slides.map(function (s, k) { return '<button class="tab" role="tab" type="button" aria-selected="' + (k === i) + '" data-k="' + k + '">' + esc(s.name.replace(/^BYD\s+/, '')) + '</button>'; }).join('') +
@@ -360,7 +376,7 @@
       '<aside class="aside"><span class="kicker">' + esc(car.kicker || car.kind) + '</span><h1>' + esc(car.name) + '</h1>' +
       '<div><div class="small">Үнэ, НӨАТ орсон</div><div class="big">' + priceText(car) + '</div>' + teaser + '</div>' + statusHtml(car.status) +
       '<a class="btn btn-cyan btn-block" href="#contact" data-intent="Туршилтын жолоодлого">Туршилтын жолоодлого товлох</a>' +
-      (car.brochure ? '<a class="dl-btn" href="' + esc(car.brochure) + '" target="_blank" rel="noopener">' + dlLabel(car) + '</a>' : '<a class="dl-btn" href="#contact" data-intent="Танилцуулга авах">' + dlLabel(car) + '</a>') +
+      (car.brochure ? '<a class="dl-btn" href="' + esc(car.brochure) + '" target="_blank" rel="noopener" data-track="brochure" data-car="' + esc(car.id) + '" data-place="Машины хуудас">' + dlLabel(car) + '</a>' : '<a class="dl-btn" href="#contact" data-intent="Танилцуулга авах">' + dlLabel(car) + '</a>') +
       '<ul><li>✓ ' + esc(C.gifts[0]) + '</li><li>✓ Бэлгийн багц машин бүрт</li><li>✓ Банк, ББСБ-ын зээл</li></ul></aside></div></div></section>' +
       ((car.keySpecs || []).length ? '<section class="keyspecs" aria-label="Гол үзүүлэлтүүд"><div class="keyspecs-in wrap">' + car.keySpecs.map(function (k) { return '<div><div class="ks-v">' + esc(k.value) + ' <small>' + esc(k.unit || '') + '</small></div><div class="ks-l">' + esc(k.label) + '</div></div>'; }).join('') + '</div></section>' : '') +
       (car.price && banks.length ? '<section class="calc" id="calc" aria-labelledby="calc-h"><div class="wrap"><h2 class="h2" id="calc-h">Зээлийн тооцоолуур</h2><p class="lead">Гэрээт банк, ББСБ-аа сонгоод урьдчилгаа, хугацаагаа тохируулна уу.</p><div class="banks" role="tablist" aria-label="Гэрээт байгууллагууд"></div><div class="calc-grid" id="calc-body"></div></div></section>' : '') +
