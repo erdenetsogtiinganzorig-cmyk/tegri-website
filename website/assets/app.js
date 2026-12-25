@@ -55,7 +55,12 @@
         try { localStorage.setItem(CACHE_KEY, JSON.stringify(d)); } catch (e) {}
         return normalize(d);
       });
-    if (cached && cached.cars && !noCache) { fresh.catch(function () {}); return Promise.resolve(normalize(cached)); }
+    if (cached && cached.cars && !noCache) {
+      // Шинэ өгөгдлийг 2.5 сек хүлээнэ; ирэхгүй бол хадгалсан хувилбарыг харуулна
+      var wait = new Promise(function (res) { setTimeout(function () { res(null); }, 2500); });
+      return Promise.race([fresh.catch(function () { return null; }), wait])
+        .then(function (d) { return d || normalize(cached); });
+    }
     return fresh.catch(function () { return normalize(cached && cached.cars ? cached : fb); });
   }
 
