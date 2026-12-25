@@ -59,7 +59,22 @@
       // Шинэ өгөгдлийг 2.5 сек хүлээнэ; ирэхгүй бол хадгалсан хувилбарыг харуулна
       var wait = new Promise(function (res) { setTimeout(function () { res(null); }, 2500); });
       return Promise.race([fresh.catch(function () { return null; }), wait])
-        .then(function (d) { return d || normalize(cached); });
+        .then(function (d) {
+          if (d) return d;
+          // Хуучин хувилбарыг харуулсан бол шинэ өгөгдөл ирэхэд өөрчлөгдсөн эсэхийг шалгаад нэг удаа дахин ачаална
+          var sig = function (x) { return JSON.stringify([x.cars, x.banks, x.posts]); };
+          var old = sig(cached);
+          fresh.then(function () {
+            var now = null;
+            try { now = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) {}
+            if (now && sig(now) !== old) {
+              var k = 'tegri-reloaded:' + location.pathname + location.search;
+              try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) { return; }
+              location.reload();
+            }
+          }).catch(function () {});
+          return normalize(cached);
+        });
     }
     return fresh.catch(function () { return normalize(cached && cached.cars ? cached : fb); });
   }
