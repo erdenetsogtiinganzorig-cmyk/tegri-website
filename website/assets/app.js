@@ -47,8 +47,17 @@
 
   /* ---------- Өгөгдөл ---------- */
   var CACHE_KEY = 'tegri-data-v1';
+  /* Хугацаатай хямдрал: config.js доторх promo */
+  function withPromo(c) {
+    var P = C.promo;
+    if (!P || (P.cars || []).indexOf(c.id) < 0 || Number(c.price) !== P.price) return c;
+    var x = {}; Object.keys(c).forEach(function (k) { x[k] = c[k]; });
+    if (Date.now() < Date.parse(P.until)) x.oldPrice = P.oldPrice; else x.price = P.oldPrice;
+    return x;
+  }
   function normalize(d) {
     var cars = (d.cars || []).filter(function (c) { return c && c.name && c.visible !== false; });
+    cars = cars.map(withPromo);
     cars.sort(function (a, b) { return (a.order || 99) - (b.order || 99); });
     var banks = (d.banks || []).filter(function (b) { return b && b.name && b.visible !== false && b.rate > 0 && (b.downs || []).length && (b.terms || []).length; });
     banks.sort(function (a, b) { return (a.order || 99) - (b.order || 99); });
@@ -157,6 +166,26 @@
   function dlLabel(c) { return DL + '<span>Танилцуулга татах (PDF)</span>'; }
   function statusHtml(s) { return s ? '<span class="status' + (s === 'Бэлэн' ? ' ok' : '') + '">' + esc(s) + '</span>' : ''; }
   function priceText(c) { return c.price ? fmt(c.price) : 'Үнэ лавлах'; }
+  /* Хуучин үнэ, хямдарсан дүн */
+  function priceHtml(c) {
+    if (!c.oldPrice) return priceText(c);
+    return '<span class="was"><span class="sr">Үндсэн үнэ </span><s>' + fmt(c.oldPrice) + '</s></span><span class="now"><span class="sr">Хямдарсан үнэ </span>' + fmt(c.price) + '</span>';
+  }
+  function countdownHtml(c) {
+    if (!c.oldPrice) return '';
+    return '<div class="cd"><span class="cd-l">Шинэ жилийн хямдрал дуусахад</span><span class="cd-t" data-countdown role="timer" aria-live="off"></span></div>';
+  }
+  function tick() {
+    var els = document.querySelectorAll('[data-countdown]');
+    if (!els.length || !C.promo) return;
+    var left = Date.parse(C.promo.until) - Date.now();
+    if (left <= 0) { location.reload(); return; }
+    var s = Math.floor(left / 1000), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    var parts = [[Math.floor(s / 86400), 'өдөр'], [p2(Math.floor(s % 86400 / 3600)), 'цаг'], [p2(Math.floor(s % 3600 / 60)), 'мин'], [p2(s % 60), 'сек']];
+    var h = parts.map(function (x) { return '<span class="cd-b"><b>' + x[0] + '</b><small>' + x[1] + '</small></span>'; }).join('');
+    els.forEach(function (e) { e.innerHTML = h; });
+  }
+  setInterval(tick, 1000);
   function carUrl(c) { return 'car.html?id=' + encodeURIComponent(c.id); }
 
   /* ---------- Холбоо барих форм ---------- */
@@ -244,13 +273,14 @@
       hero.innerHTML = pic +
         '<div class="hero-in"><div class="hero-txt"><p class="kicker">' + esc(c.kicker || c.kind) + '</p><h1>' + esc(c.name) + '</h1>' +
         (c.sub ? '<p class="hero-sub">' + esc(c.sub) + '</p>' : '') +
-        (c.price ? '<p class="hero-price">' + fmt(c.price) + '</p>' : '') +
+        (c.price ? '<p class="hero-price">' + priceHtml(c) + '</p>' + countdownHtml(c) : '') +
         '<div class="hero-cta">' + (c.brochure ? '<a class="btn btn-cyan" href="' + esc(c.brochure) + '" target="_blank" rel="noopener" data-track="brochure" data-car="' + esc(c.id) + '" data-place="Нүүр баннер">' + dlLabel(c) + '</a>' : '<a class="btn btn-cyan" href="#contact" data-intent="Танилцуулга авах">' + dlLabel(c) + '</a>') +
         '<a class="link-arrow" href="' + carUrl(c) + '">Дэлгэрэнгүй үзэх ' + ARROW + '</a></div></div>' +
         (slides.length > 1 ? '<div class="hero-nav"><div class="tabs" role="tablist" aria-label="Загвар сонгох">' +
           slides.map(function (s, k) { return '<button class="tab" role="tab" type="button" aria-selected="' + (k === i) + '" data-k="' + k + '">' + esc(s.name.replace(/^BYD\s+/, '')) + '</button>'; }).join('') +
           '</div><div class="arrows"><button class="arrow" type="button" data-d="-1" aria-label="Өмнөх загвар">' + PREV + '</button><button class="arrow" type="button" data-d="1" aria-label="Дараагийн загвар">' + NEXT + '</button></div></div>' : '') +
         '</div>';
+      tick();
     }
     hero.addEventListener('click', function (e) {
       var t = e.target.closest('[data-k],[data-d]'); if (!t) return;
@@ -272,7 +302,7 @@
       track.innerHTML = cars.filter(function (c) { return filter === 'Бүгд' || c.tag === filter; }).map(function (c) {
         return '<article class="card"><a class="card-link" href="' + carUrl(c) + '" tabindex="-1" aria-hidden="true">' + (c.cardImg || c.heroDesktop ? '<img class="card-img" loading="lazy" src="' + esc(c.cardImg || c.heroDesktop) + '" alt="">' : '<div class="card-ph">Зураг удахгүй</div>') + '</a>' +
           '<div class="card-body"><span class="card-kind">' + esc(c.kind) + '</span><h3><a href="' + carUrl(c) + '">' + esc(c.name) + '</a></h3>' +
-          '<div class="price-row"><p class="price">' + priceText(c) + '</p>' + statusHtml(c.status) + '</div>' +
+          '<div class="price-row"><p class="price">' + priceHtml(c) + '</p>' + statusHtml(c.status) + '</div>' + (c.oldPrice ? '<p class="promo-tag">−' + fmt(c.oldPrice - c.price) + ' · ' + esc(C.promo.untilText) + '</p>' : '') +
           '<a class="btn btn-dark btn-block" href="' + carUrl(c) + '">Дэлгэрэнгүй</a></div></article>';
       }).join('');
     }
@@ -450,7 +480,7 @@
       '<section class="top"><div class="wrap"><nav class="crumbs" aria-label="Хуудасны зам"><a href="index.html#cars">Машинууд</a> / ' + esc(car.name) + '</nav>' +
       '<div class="top-in"><div class="gal"><div id="gal-main"></div>' + (gallery.length > 1 ? '<div class="thumbs" role="group" aria-label="Зургийн цомог"></div>' : '') + '</div>' +
       '<aside class="aside"><span class="kicker">' + esc(car.kicker || car.kind) + '</span><h1>' + esc(car.name) + '</h1>' +
-      '<div><div class="small">Үнэ, НӨАТ орсон</div><div class="big">' + priceText(car) + '</div>' + teaser + '</div>' + statusHtml(car.status) +
+      '<div><div class="small">Үнэ, НӨАТ орсон</div><div class="big">' + priceHtml(car) + '</div>' + countdownHtml(car) + teaser + '</div>' + statusHtml(car.status) +
       '<a class="btn btn-cyan btn-block" href="#contact" data-intent="Туршилтын жолоодлого">Туршилтын жолоодлого товлох</a>' +
       (car.brochure ? '<a class="dl-btn" href="' + esc(car.brochure) + '" target="_blank" rel="noopener" data-track="brochure" data-car="' + esc(car.id) + '" data-place="Машины хуудас">' + dlLabel(car) + '</a>' : '<a class="dl-btn" href="#contact" data-intent="Танилцуулга авах">' + dlLabel(car) + '</a>') +
       '<ul><li>✓ ' + esc(C.gifts[0]) + '</li><li>✓ Бэлгийн багц машин бүрт</li><li>✓ Банк, ББСБ-ын зээл</li></ul></aside></div></div></section>' +
@@ -471,6 +501,7 @@
     main.addEventListener('click', function (e) { var t = e.target.closest('[data-g]'); if (t) { gi = +t.getAttribute('data-g'); drawGal(); } });
     drawGal();
 
+    tick();
     if (car.price && banks.length) calculator(car, banks);
     contactForm($('#contact'), { cars: data.cars, car: car, title: car.name + ' — мэдээлэл авах' });
     subscribeSection();
