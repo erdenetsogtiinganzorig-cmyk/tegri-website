@@ -9,8 +9,8 @@ const SHEET_LOG = 'Түүх';
 const SHEET_SETTINGS = 'Тохиргоо';
 const SHEET_SUMMARY = 'Тойм';
 
-// Вэбсайтын формоор шинэ хүсэлт ирэхэд мэдэгдэл очих имэйл
-const NOTIFY_EMAIL = 'info@tegrimotors.mn';
+// Вэбсайтын формоор шинэ хүсэлт ирэхэд мэдэгдэл очих имэйл (таслалаар зааглан хэд хэдийг бичиж болно)
+const NOTIFY_EMAIL = 'info@tegrimotors.mn,z.ganbileg1992@gmail.com';
 
 const STATUSES = ['Шинэ', 'Холбогдсон', 'Туршилтын жолоодлого', 'Зээлийн материал', 'Урьдчилгаа төлсөн', 'Хүлээлгэн өгсөн', 'Алдсан'];
 const CLOSED = ['Хүлээлгэн өгсөн', 'Алдсан'];
