@@ -34,7 +34,7 @@ window.TEGRI_CONFIG = {
     title: 'Шоурүүмд зочлоорой',
     text: 'Машинуудыг биеэр үзэж, туршилтын жолоодлого хийх боломжтой. Манай зөвлөхүүд зээлийн нөхцөл, бэлгийн багцын талаар дэлгэрэнгүй танилцуулна.',
     image: 'assets/img/showroom.jpg',
-    mapsUrl: 'https://maps.app.goo.gl/eLEngHpFZNM3eZCJA',
+    mapsUrl: 'https://maps.app.goo.gl/MjsvLRQnZfGCMTBs7',
     mapsQuery: 'UG Motors Ulaanbaatar',
     hours: 'Өдөр бүр 10:00–18:00. 18:00-аас хойш урьдчилан цаг товлоно уу'
   }

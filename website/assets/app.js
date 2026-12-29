@@ -350,7 +350,7 @@
       (posts.length > 3 ? '<div class="arrows"><button class="arrow dark" type="button" data-s="-1" aria-label="Өмнөх мэдээ">' + PREV + '</button><button class="arrow dark fill" type="button" data-s="1" aria-label="Дараагийн мэдээ">' + NEXT + '</button></div>' : '') +
       '</div><div class="track" tabindex="0" aria-label="Мэдээний жагсаалт">' + posts.slice(0, 9).map(postCard).join('') + '</div></div>';
     var track = $('.track', el);
-    el.addEventListener('click', function (e) { var t = e.target.closest('[data-s]'); if (t) track.scrollBy({ left: +t.getAttribute('data-s') * 320, behavior: 'smooth' }); });
+    el.addEventListener('click', function (e) { var t = e.target.closest('[data-s]'), card = $('.post-card', track); if (t && card) track.scrollBy({ left: +t.getAttribute('data-s') * (card.offsetWidth + (parseFloat(getComputedStyle(track).columnGap) || 0)), behavior: 'smooth' }); });
   }
   /* Хоосон мөрөөр догол мөр, энгийн мөр шилжилтээр <br> */
   /* Нийтлэлийн энгийн тэмдэглэгээ:

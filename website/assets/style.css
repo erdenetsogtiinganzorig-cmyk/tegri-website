@@ -342,7 +342,7 @@ section[id]{scroll-margin-top:72px}
 .post-table tbody tr:last-child td{border-bottom:0}
 .post-table tbody tr:nth-child(even) td{background:#f7f8fa}
 .post-table td:first-child{font-weight:600;color:var(--charcoal)}
-@media (min-width:861px){.blog .track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;overflow:visible;scroll-snap-type:none}.blog .post-card{flex:none}.blog .arrows{display:none}}
+@media (min-width:861px){.blog .track{gap:24px;scroll-padding-left:4px}.blog .post-card{flex:0 0 calc((100% - 48px)/3)}}
 
 /* Хямдрал, шинэ машины мэдээ авах */
 .subscribe{padding:72px 0 0}
