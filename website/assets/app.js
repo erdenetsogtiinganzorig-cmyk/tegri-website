@@ -7,6 +7,18 @@
   var fmt = function (n) { return Math.round(n).toLocaleString('en-US') + '₮'; };
   var tel = function (p) { return 'tel:' + String(p).replace(/\D/g, ''); };
 
+  /* ---------- Meta Pixel: зочин, лидийг зарын үр дүнд тоолох. Утас, нэр, имэйл дамжуулахгүй ---------- */
+  if (C.pixelId) {
+    !function (f, b, e, v, n, t, s) {
+      if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+      if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = [];
+      t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s);
+    }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+    window.fbq('init', C.pixelId);
+    window.fbq('track', 'PageView');
+  }
+  function pixel(name, params) { try { if (window.fbq) window.fbq('track', name, params || {}); } catch (e) {} }
+
   /* ---------- Google Analytics: товч дарсныг тоолох ---------- */
   function track(name, params) { try { if (window.gtag) window.gtag('event', name, params || {}); } catch (e) {} }
   document.addEventListener('click', function (e) {
@@ -17,6 +29,7 @@
       track('brochure_download', { car_id: a.getAttribute('data-car'), placement: a.getAttribute('data-place'), page_name: page });
     } else if (/^tel:/.test(a.getAttribute('href') || '')) {
       track('phone_call', { phone_number: a.getAttribute('href').slice(4), page_name: page });
+      pixel('Contact');
     } else if (a.hasAttribute('data-intent')) {
       track('cta_click', { intent: a.getAttribute('data-intent'), page_name: page });
     }
@@ -168,6 +181,7 @@
       err.hidden = true;
       var btn = $('button[type=submit]', form); btn.disabled = true; btn.textContent = 'Илгээж байна…';
       track('generate_lead', { lead_type: fd.get('intent'), car_model: fd.get('model') });
+      pixel('Lead', { content_category: fd.get('intent'), content_name: fd.get('model') });
       sendLead({ type: fd.get('intent'), phone: fd.get('phone'), name: fd.get('name'), model: fd.get('model') }).then(function () {
         form.innerHTML = '<div class="done" role="status"><h3>Баярлалаа!</h3><p>Таны хүсэлтийг хүлээж авлаа. Манай зөвлөх ' + esc(C.callbackText) + ' холбогдоно.</p></div>';
       });
@@ -176,6 +190,41 @@
       var a = e.target.closest && e.target.closest('[data-intent]');
       if (a) { var s = $('#cf-want'); if (s) s.value = a.getAttribute('data-intent'); }
     });
+  }
+
+  /* ---------- Хямдрал, шинэ машины мэдээ авах ---------- */
+  function subscribeForm(el) {
+    var S = C.subscribe;
+    if (!el || !S) return;
+    el.innerHTML = '<div class="wrap"><div class="sub-box"><div class="sub-txt"><h2 class="h2" id="sub-h">' + esc(S.title) + '</h2><p>' + esc(S.text) + '</p></div>' +
+      '<form class="sub-form" novalidate>' +
+      '<div class="field"><label for="sf-phone">Утасны дугаар *</label><input id="sf-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="8888 8888" required aria-describedby="sf-phone-err"><span class="err" id="sf-phone-err" hidden>8 оронтой утасны дугаар оруулна уу</span></div>' +
+      '<div class="field"><label for="sf-email">Имэйл</label><input id="sf-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Заавал биш" aria-describedby="sf-email-err"><span class="err" id="sf-email-err" hidden>Имэйл хаягаа шалгана уу</span></div>' +
+      '<div class="field full"><label for="sf-model">Сонирхож буй загвар</label><select id="sf-model" name="model"><option value="">Бүх загвар</option>' + (S.models || []).map(function (m) { return '<option>' + esc(m) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="sub-trap" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>' +
+      '<button class="btn btn-cyan btn-block field full" type="submit">Мэдээ авах</button>' +
+      '<p class="sub-note field full">' + esc(S.note) + '</p></form></div></div>';
+    var form = $('form', el);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var fd = new FormData(form), mail = String(fd.get('email') || '').trim();
+      var badPhone = !phoneOk(fd.get('phone')), badMail = !!mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail);
+      $('#sf-phone-err').hidden = !badPhone; $('#sf-email-err').hidden = !badMail;
+      if (badPhone || badMail) { $(badPhone ? '#sf-phone' : '#sf-email').focus(); return; }
+      var btn = $('button[type=submit]', form); btn.disabled = true; btn.textContent = 'Илгээж байна…';
+      track('subscribe', { car_model: fd.get('model') || 'Бүх загвар', page_name: location.pathname.replace(/^\//, '') || 'index.html' });
+      pixel('CompleteRegistration', { content_name: fd.get('model') || 'Бүх загвар' });
+      sendLead({ type: 'Мэдээ, хямдрал авах', phone: fd.get('phone'), email: mail, model: fd.get('model'), website: fd.get('website'), message: 'Хямдрал, шинэ машины мэдээг мессежээр авахыг зөвшөөрсөн.' }).then(function () {
+        form.innerHTML = '<div class="done field full" role="status"><h3>Бүртгэгдлээ, баярлалаа!</h3><p>Хямдрал зарлах, шинэ машин ирэх үед танд түрүүлж мэдэгдэнэ.</p></div>';
+      });
+    });
+  }
+  /* Машин, блогийн хуудсанд footer-ийн өмнө нэмнэ */
+  function subscribeSection() {
+    if (!C.subscribe) return;
+    var s = document.createElement('section');
+    s.className = 'subscribe'; s.id = 'subscribe'; s.setAttribute('aria-labelledby', 'sub-h');
+    $('main').appendChild(s); subscribeForm(s);
   }
 
   /* ---------- Нүүр хуудас ---------- */
@@ -246,6 +295,7 @@
       '<ul class="sr-meta"><li>' + PIN + '<span>' + esc(C.address) + '</span></li>' + (SR.hours ? '<li>' + CLOCK + '<span>' + esc(SR.hours) + '</span></li>' : '') + '</ul>' +
       '<a class="btn btn-dark" href="' + esc(mapsUrl()) + '" target="_blank" rel="noopener">' + PIN + '<span>Байршил харах</span></a></div></div></div>';
 
+    subscribeForm($('#subscribe'));
     contactForm($('#contact'), { cars: cars, title: 'Үнийн санал, мэдээлэл авах' });
     blogSection($('#blog'), data.posts);
     footer();
@@ -339,6 +389,7 @@
       (others.length ? '<section class="blog post-more" aria-labelledby="more-h"><div class="wrap"><div class="cars-head"><h2 class="h2" id="more-h">Бусад мэдээ</h2></div><div class="track">' + others.map(postCard).join('') + '</div></div></section>' : '') +
       '<section class="contact" id="contact" aria-labelledby="contact-h"></section>';
     contactForm($('#contact'), { cars: data.cars, title: 'Мэдээлэл авах' });
+    subscribeSection();
     footer();
   }
 
@@ -384,6 +435,7 @@
     var main = $('#main');
     if (!car) { track('page_view', { page_title: 'Машин олдсонгүй', page_location: location.href }); main.innerHTML = '<div class="wrap" style="padding:80px 24px"><h1>Машин олдсонгүй</h1><p><a href="index.html">Нүүр хуудас руу буцах</a></p></div>'; footer(); return; }
     document.title = car.name + ' — Tegri Motors';
+    pixel('ViewContent', { content_type: 'product', content_ids: [car.id], content_name: car.name, value: car.price || 0, currency: 'MNT' });
     track('page_view', { page_title: document.title, page_location: location.href });
     var md = document.querySelector('meta[name=description]');
     if (md) md.setAttribute('content', car.name + (car.price ? ', ' + fmt(car.price) : '') + '. ' + (car.sub || car.kind || '') + ' — Tegri Motors, Улаанбаатар.');
@@ -421,6 +473,7 @@
 
     if (car.price && banks.length) calculator(car, banks);
     contactForm($('#contact'), { cars: data.cars, car: car, title: car.name + ' — мэдээлэл авах' });
+    subscribeSection();
     footer();
   }
 
@@ -487,6 +540,7 @@
         e.preventDefault();
         var p = $('#lf-phone').value;
         if (!phoneOk(p)) { $('.err', lf).hidden = false; $('#lf-phone').focus(); return; }
+        pixel('Lead', { content_category: 'Зээлийн хүсэлт', content_name: car.name });
         sendLead({ type: 'Зээлийн хүсэлт', phone: p, name: $('#lf-name').value, model: car.name, payment: 'Зээл', bank: b.name + ' (' + (st.inc === 'Цалин' ? 'цалингийн' : 'бизнесийн') + ' орлого)', down: d + '%', term: t + ' сар', monthly: money })
           .then(function () { st.loan = 'sent'; draw(); });
       });

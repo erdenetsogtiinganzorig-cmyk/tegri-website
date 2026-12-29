@@ -343,3 +343,22 @@ section[id]{scroll-margin-top:72px}
 .post-table tbody tr:nth-child(even) td{background:#f7f8fa}
 .post-table td:first-child{font-weight:600;color:var(--charcoal)}
 @media (min-width:861px){.blog .track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;overflow:visible;scroll-snap-type:none}.blog .post-card{flex:none}.blog .arrows{display:none}}
+
+/* Хямдрал, шинэ машины мэдээ авах */
+.subscribe{padding:72px 0 0}
+.contact+.subscribe{padding:72px 0}
+.sub-box{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px 56px;align-items:center;background:var(--ink);color:#f2f5f7;border-radius:24px;padding:44px}
+.sub-txt .h2{color:#fff}
+.sub-txt p{margin:14px 0 0;color:#c3ccd5;max-width:460px}
+.sub-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.sub-form .field label{color:#c3ccd5}
+.sub-form .err{color:#ffb38a}
+.sub-form .done{color:var(--ink)}
+.sub-note{margin:0;font-size:13px;color:var(--dark-muted)}
+.sub-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (max-width:860px){
+  .subscribe{padding:40px 0 0}
+  .contact+.subscribe{padding:40px 0}
+  .sub-box{grid-template-columns:minmax(0,1fr);padding:24px 20px;gap:24px;border-radius:20px}
+  .sub-form{grid-template-columns:minmax(0,1fr)}
+}
