@@ -181,9 +181,19 @@ function doPost(e) {
   const loan = p.bank ? ['Банк: ' + safe_(p.bank, 80), 'Урьдчилгаа: ' + safe_(p.down, 20), 'Хугацаа: ' + safe_(p.term, 20), 'Сарын төлбөр: ' + safe_(p.monthly, 30)].join(' · ') : '';
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
+  let repeat = null; // ижил дугаартай нээлттэй лид байвал шинээр үүсгэхгүй, түүнд нэмнэ
   try {
-    sheet_(SHEET_LEADS).appendRow(toRow_(lead));
-    addLog_(lead.id, 'Вэбсайт', 'Үүсгэсэн', 'Вэбсайтаас ирсэн: ' + type + (p.page ? ' (' + safe_(p.page, 100) + ')' : ''));
+    const sh = sheet_(SHEET_LEADS);
+    const page = p.page ? ' (' + safe_(p.page, 100) + ')' : '';
+    repeat = findOpenByPhone_(sh, phone);
+    if (repeat) {
+      lead.id = repeat.lead.id;
+      mergeRequest_(sh, repeat, lead, type, now);
+      addLog_(lead.id, 'Вэбсайт', 'Дахин хүсэлт', 'Вэбсайтаас дахин ирсэн: ' + type + (lead.model ? ' · ' + lead.model : '') + page);
+    } else {
+      sh.appendRow(toRow_(lead));
+      addLog_(lead.id, 'Вэбсайт', 'Үүсгэсэн', 'Вэбсайтаас ирсэн: ' + type + page);
+    }
     if (loan) addLog_(lead.id, 'Вэбсайт', 'Тэмдэглэл', 'Зээлийн тооцоо — ' + loan);
     if (msg) addLog_(lead.id, 'Вэбсайт', 'Тэмдэглэл', 'Хэрэглэгчийн мессеж: ' + msg);
   } finally {
@@ -191,12 +201,57 @@ function doPost(e) {
   }
   try {
     MailApp.sendEmail(NOTIFY_EMAIL,
-      'Вэбсайт: ' + type + ' — ' + (name || phone) + (lead.model ? ' · ' + lead.model : ''),
+      (repeat ? 'Вэбсайт (дахин): ' : 'Вэбсайт: ') + type + ' — ' + (name || phone) + (lead.model ? ' · ' + lead.model : ''),
       ['Төрөл: ' + type, 'Нэр: ' + (name || '—'), 'Утас: ' + phone, 'Имэйл: ' + (lead.email || '—'),
        'Загвар: ' + (lead.model || '—'), 'Төлбөр: ' + lead.payment, loan ? 'Зээл: ' + loan : '',
-       'Мессеж: ' + (msg || '—'), '', 'CRM дээр "Шинэ" төлөвтэй бүртгэгдлээ.'].filter(Boolean).join('\n'));
+       'Мессеж: ' + (msg || '—'), '',
+       repeat ? 'Өмнө бүртгэлтэй хүн. Байгаа лидийн түүхэнд нэмлээ. Төлөв: ' + repeat.lead.status + ' · Хариуцагч: ' + (repeat.lead.owner || 'байхгүй')
+              : 'CRM дээр "Шинэ" төлөвтэй бүртгэгдлээ.'].filter(Boolean).join('\n'));
   } catch (err) {}
   return json_({ ok: true, id: lead.id });
+}
+
+// Утасны сүүлийн 8 оронгоор харьцуулна (+976, зай зэргийг үл тооно)
+function phoneKey_(v) { return String(v === null || v === undefined ? '' : v).replace(/\D/g, '').slice(-8); }
+
+// Ижил дугаартай, хаагдаагүй лид. Олон байвал ажиллаж эхэлснийг, дараа нь хамгийн сүүлийнхийг сонгоно
+function findOpenByPhone_(sh, phone) {
+  const key = phoneKey_(phone);
+  const n = sh.getLastRow() - 1;
+  if (key.length < 8 || n < 1) return null;
+  let best = null;
+  sh.getRange(2, 1, n, FIELDS.length).getValues().forEach((r, i) => {
+    const l = toClient_(fromRow_(r));
+    if (!l.id || phoneKey_(l.phone) !== key || CLOSED.indexOf(l.status) >= 0) return;
+    const started = l.status !== 'Шинэ' || !!l.owner;
+    if (!best || started || !best.started) best = { row: i + 2, lead: l, started: started };
+  });
+  return best;
+}
+
+// Дахин ирсэн хүсэлтийг байгаа лидэд нэгтгэнэ. Төлөв, хариуцагчийг өөрчлөхгүй
+function mergeRequest_(sh, found, req, type, now) {
+  const old = found.lead;
+  const set = {};
+  if (!old.name && req.name) set.name = req.name;
+  if (!old.email && req.email) set.email = req.email;
+  if (req.model && (!old.model || !found.started)) set.model = req.model;
+  if ((!old.payment || old.payment === 'Тодорхойгүй') && req.payment !== 'Тодорхойгүй') set.payment = req.payment;
+  if (type !== 'Мэдээ, хямдрал авах') { // мэдээ авах бүртгэл нь дараагийн үйлдлийг өөрчлөхгүй
+    const rank = ['Залгах', 'Үнийн санал илгээх', 'Шоурүүмд урих', 'Зээлийн бичиг баримт авах'];
+    // Ажилтан ирээдүйн өдөр товлосон бол тэр үйлдэл, огноог хэвээр үлдээнэ
+    const planned = found.started && old.nextAction && old.actionDate > req.actionDate;
+    if (!planned) {
+      const later = ACTIONS.indexOf(old.nextAction) >= 0 && rank.indexOf(old.nextAction) < 0; // мессеж, гэрээ, хүлээлгэх
+      if (!old.nextAction || (!later && rank.indexOf(req.nextAction) > rank.indexOf(old.nextAction))) set.nextAction = req.nextAction;
+      set.actionDate = req.actionDate;
+    }
+    if (old.interest === 'Cold' || (!old.interest && req.interest)) set.interest = 'Warm';
+  }
+  set.updated = now;
+  set.updatedBy = 'Вэбсайт';
+  Object.keys(set).forEach(k => sh.getRange(found.row, COL[k]).setValue(set[k]));
+  if (set.interest) addLog_(old.id, 'Вэбсайт', 'Сонирхол', (old.interest || '—') + ' → ' + set.interest);
 }
 
 /* =========================================================
