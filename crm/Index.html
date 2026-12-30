@@ -45,9 +45,18 @@ main{max-width:1100px;margin:0 auto;padding:10px 16px 100px;display:grid;gap:10p
 .name{font-weight:600}
 .pill{font-size:12px;padding:3px 9px;border-radius:999px;background:#eef2f7;color:#334155;margin-left:auto;white-space:nowrap}
 .meta{color:var(--muted);font-size:13px;margin-top:4px}
-.next{font-size:13px;margin-top:8px;padding:6px 9px;border-radius:8px;background:#f1f5f9}
-.next.over{background:var(--red-bg);color:var(--red)}
-.next.today{background:var(--amber-bg);color:var(--amber)}
+.card .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+.card .tag,.card .pill{flex:0 0 auto}
+.l2,.l3{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:13px;color:var(--muted)}
+.l2 .src{flex:0 0 auto;color:var(--ink)}
+.act{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;padding:3px 7px;border-radius:6px;background:#eef2f7;color:#334155}
+.day{margin-left:auto;flex:0 0 auto;white-space:nowrap}
+.day.over{color:var(--red);font-weight:600}
+.day.today{color:var(--amber);font-weight:600}
+.l3 .inf{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.l3 .own{flex:0 0 auto;font-size:12px}
+.l3 .own.no{color:var(--red)}
+@media(max-width:699px){main{gap:8px}main,.wrap{padding-left:12px;padding-right:12px}.card{padding:10px 12px}}
 a.tel{color:var(--accent-ink);text-decoration:none;font-weight:500}
 .fab{position:fixed;right:16px;bottom:20px;z-index:6;background:var(--accent);color:#00222c;border:0;border-radius:999px;padding:14px 20px;font-weight:700;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.2);cursor:pointer}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:48px 0}
@@ -151,6 +160,8 @@ const Demo = (() => {
     ({id, created: d(c) + ' 10:15', name, phone, email: '', source, model, payment, status, owner, nextAction, actionDate, interest: interest || '', lostReason: lostReason || '', updated: '', updatedBy: ''});
   const leads = [
     L('T1', 0, 'Батболд', '99112233', 'Вэбсайт', 'Sealion 06 DM-i Pro', 'Зээл', 'Шинэ', '', 'Залгах', d(0)),
+    L('T9', 0, 'Дөлгөөн', '99001234', 'Вэбсайт', 'BYD Sealion 06 DM-i Pro', 'Зээл', 'Шинэ', '', 'Зээлийн бичиг баримт авах', d(0), 'Warm'),
+    L('T10', -2, 'Солонго', '88004321', 'Вэбсайт', 'BYD Leopard Ti 7', 'Тодорхойгүй', 'Шинэ', '', 'Шоурүүмд урих', d(-2), 'Warm'),
     L('T2', -3, 'Сараа', '88001122', 'Facebook', 'Seal 5', 'Бэлэн', 'Холбогдсон', 'Ганзориг', 'Шоурүүмд урих', d(-1), 'Hot'),
     L('T7', -2, 'Ганбаатар', '99443322', 'Утас', 'Seal 5', 'Тодорхойгүй', 'Холбогдсон', 'Аюурсүрэн', 'Мессеж бичих', d(3), 'Cold'),
     L('T8', -1, 'Ариунаа', '88776655', 'Facebook', 'Yuan Up', 'Зээл', 'Холбогдсон', 'Ганбилэг', 'Үнийн санал илгээх', d(1), 'Warm'),
@@ -243,20 +254,24 @@ function visible() {
     : String(b.created).localeCompare(String(a.created)));
 }
 
+// Дэд төлөв (дараагийн үйлдэл) тус бүрийн өнгө: [дэвсгэр, бичиг]
+const ACTION_COLOR = {'Зээлийн бичиг баримт авах':['#f3e8ff','#6b21a8'],'Шоурүүмд урих':['#dcfce7','#166534'],'Үнийн санал илгээх':['#ffedd5','#9a3412'],'Гэрээ байгуулах':['#fef3c7','#92400e'],'Машин хүлээлгэх':['#cffafe','#155e75']};
+const shortModel = m => String(m || '').replace(/^BYD\s+/i, '').replace(/\s+DM-i\b/i, '');
+
 function card(l) {
-  const t = today();
-  let next = '';
-  if (l.nextAction || l.actionDate) {
-    const cls = isOpen(l) && l.actionDate ? (l.actionDate < t ? 'over' : l.actionDate === t ? 'today' : '') : '';
-    next = `<div class="next ${cls}">${esc(l.nextAction || 'Үйлдэл')}${l.actionDate ? ' · ' + esc(fmtDay(l.actionDate)) : ''}${cls === 'over' ? ' · хугацаа хэтэрсэн' : ''}</div>`;
-  }
-  const extra = [l.model, l.payment && l.payment !== 'Тодорхойгүй' ? l.payment : ''].filter(Boolean).map(esc).join(' · ');
+  const t = today(), open = isOpen(l);
+  const cls = l.actionDate < t ? 'over' : l.actionDate === t ? 'today' : '';
+  const ac = ACTION_COLOR[l.nextAction];
+  const sub = open
+    ? (l.nextAction ? `<span class="act"${ac ? ` style="background:${ac[0]};color:${ac[1]}"` : ''}>${esc(l.nextAction)}</span>` : '') +
+      (l.actionDate ? `<span class="day ${cls}"${cls === 'over' ? ' title="Хугацаа хэтэрсэн"' : ''}>${esc(fmtDay(l.actionDate))}</span>` : '')
+    : (l.status === 'Алдсан' && l.lostReason ? `<span class="act">${esc(l.lostReason)}</span>` : '');
+  const extra = [shortModel(l.model), l.payment && l.payment !== 'Тодорхойгүй' ? l.payment : ''].filter(Boolean).map(esc).join(' · ');
   const iv = S.interests.indexOf(l.interest) >= 0 ? l.interest : '';
   return `<div class="card ${iv ? 'i-' + iv : ''}" data-id="${esc(l.id)}">
     <div class="row"><span class="name">${l.name ? esc(l.name) : '<span style="color:var(--muted)">Нэргүй</span>'}</span>${iv ? `<span class="tag ${iv}">${iv}</span>` : ''}<span class="pill" style="background:${STATUS_COLOR[l.status] || '#eef2f7'}">${esc(l.status)}</span></div>
-    <div class="meta"><a class="tel" href="tel:${esc(l.phone)}">${esc(l.phone)}</a>${extra ? ' · ' + extra : ''}</div>
-    <div class="meta">${esc(l.source)} · ${l.owner ? esc(l.owner) : '<span style="color:var(--red)">хариуцагчгүй</span>'}${l.status === 'Алдсан' && l.lostReason ? ' · ' + esc(l.lostReason) : ''}</div>
-    ${next}</div>`;
+    <div class="l2"><span class="src">${esc(l.source)}</span>${sub}</div>
+    <div class="l3"><span class="inf"><a class="tel" href="tel:${esc(l.phone)}">${esc(l.phone)}</a>${extra ? ' · ' + extra : ''}</span><span class="own ${l.owner ? '' : 'no'}">${l.owner ? esc(l.owner) : 'хариуцагчгүй'}</span></div></div>`;
 }
 
 function renderList() {
